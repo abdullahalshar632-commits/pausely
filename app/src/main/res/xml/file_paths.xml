@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  الملفات اللي بيتشاركها المستخدم بنفسه: تصدير سجل الاحتكاك (CSV) من مجلد الكاش.
+  مفيش أي مسار تاني مكشوف — الـFileProvider مقفول على الكاش.
+-->
+<paths>
+    <cache-path name="exports" path="." />
+</paths>

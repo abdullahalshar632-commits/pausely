@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      الصلاحيات الخاصة (FR-01). لا شيء منها يُطلب من كود التطبيق:
+      الاستخدام والعرض فوق التطبيقات يُمنحان من شاشات النظام، والإشعارات فقط تُطلب وقت التشغيل على API 33+.
+    -->
+
+    <!-- تمرير استعلامات DNS المسموحة إلى الخادم الخارجي من نفق الحماية. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- قراءة وقت استخدام التطبيقات. يجب إعلانها هنا إلى جانب منحها من إعدادات النظام. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- شاشة الاحتكاك تظهر كنافذة فوق التطبيقات الأخرى (المرحلة 3). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- الإشعار الدائم أثناء المراقبة (أندرويد 13 فأعلى). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- وضع الديتوكس يقلّل الإشعارات عبر «عدم الإزعاج» (بإذن المستخدم). -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- خدمة المراقبة الأمامية (FR-06). النوع specialUse مطلوب من أندرويد 14. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- استئناف المراقبة بعد إعادة التشغيل. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- استثناء البطارية اختياري (المرحلة 3): يمنع OEM من قتل الخدمة. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!--
+      شاشة الاختيار بتعتمد على نية اللانشر في <queries> تحت، مش على
+      QUERY_ALL_PACKAGES: الصلاحية دي بتحتاج مراجعة خاصة في جوجل بلاي،
+      وكفاية إننا نشوف التطبيقات اللي لها أيقونة (وده كل اللي المستخدم بيحتاجه).
+    -->
+
+    <!--
+      قراءة استهلاك بيانات الموبايل لكل تطبيق: NetworkStatsManager محتاجها
+      لحد أندرويد ٩ بس، فمقصورة على ٢٨ وما فوقها مش بتطلبها.
+    -->
+    <uses-permission
+        android:name="android.permission.READ_PHONE_STATE"
+        android:maxSdkVersion="28" />
+
+    <!-- منع الشبكة عبر نفق محلي لكل التطبيقات المختارة. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- بديل الرقم السري: بصمة أو وجه لفتح الإعدادات الحساسة. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".PauselyApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:windowSoftInputMode="adjustResize"
+        android:theme="@style/Theme.ScrollFriction">
+        <!-- يسمح لأداة الـbaseline profile بقياس نسخة release (shell فقط، مش تطبيقات). -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+
+        <!-- مشاركة تصدير سجل الاحتكاك: الكاش فقط، ومفيش أي مسار تاني مكشوف. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- منع الشبكة لتطبيقات مختارة (VpnService محلي). -->
+        <service
+            android:name=".service.NetBlockService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="per-app network blocking" />
+        </service>
+
+        <!-- حماية DNS: نفق محلي يوجّه DNS فقط، ويحجب النطاقات المخلة. -->
+        <service
+            android:name=".service.DnsFilterService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local DNS filtering" />
+        </service>
+
+        <!-- مسؤول الجهاز: يقلل سهولة إلغاء التثبيت ويسجّل محاولات تعطيله. -->
+        <receiver
+            android:name=".receiver.PauselyDeviceAdminReceiver"
+            android:description="@string/advanced_admin_description"
+            android:exported="true"
+            android:label="@string/advanced_admin_label"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- زر «قفل» في الإشعار: نشاط بلا واجهة يرجع للرئيسية (بدء نشاط من الخلفية محظور). -->
+        <activity
+            android:name=".service.LockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- جلسة تركيز: عدّاد تنازلي + منع التطبيقات المشتتة أثناء الجلسة. -->
+        <service
+            android:name=".service.FocusService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="focus session timer and distraction blocking" />
+        </service>
+
+        <service
+            android:name=".service.MonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="daily_screen_time_monitoring" />
+        </service>
+
+        <!--ملخص الإشعارات: النظام وحده يربط الخدمة، والمحتوى بيتخزن محليًا. -->
+        <service
+            android:name=".service.NotificationDigestService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!--
+          خدمة الوصول: تقرأ عنوان الصفحة من المتصفح لحساب وقت كل موقع وحجب المواقع المخلة.
+          الإذن BIND_ACCESSIBILITY_SERVICE يضمن أن النظام وحده يمكنه ربطها.
+        -->
+        <service
+            android:name=".service.BrowserWatchService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- أزرار إشعار الاحتكاك (الخطة البديلة FR-12). -->
+        <receiver
+            android:name=".service.FrictionActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+            <!-- ودجت الشاشة الرئيسية: دقايق النهارده مقابل الحد اليومي. -->
+        <receiver
+            android:name=".receiver.TodayWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
+        <!-- بلاطة Quick Settings: تفتح Pausely من درج الإشعارات. -->
+        <service
+            android:name=".service.TodayTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_pausely"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- شبكة أمان: بترجّع خدمة المراقبة لو النظام قتلها. -->
+        <receiver
+            android:name=".service.ProtectionWatchdogReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.pausely.app.action.PROTECTION_CHECK" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

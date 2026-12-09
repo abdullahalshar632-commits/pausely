@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  إعدادات Lint.
+  - الحاجات اللي بتعتمد على الشبكة (أحدث نسخة مكتبة) مكانها Dependabot/المراجعة،
+    مش CI — بتفشل عشوائيًا لما تتغير نسخة على المستودع.
+  - قواعد السلامة والأمان والترجمة بتترقّى لـerror: التطبيق ثنائي اللغة وبيعمل
+    صلاحيات حساسة، فأي كسر فيهم لازم يوقف البناء.
+-->
+<lint>
+  <!-- ضوضاء نسخ المكتبات: مش أخطاء كود -->
+  <issue id="GradleDependency" severity="ignore" />
+  <issue id="AndroidGradlePluginVersion" severity="ignore" />
+  <issue id="NewerVersionAvailable" severity="ignore" />
+
+  <!-- أمان ووصول للـAPI -->
+  <issue id="MissingPermission" severity="error" />
+  <issue id="MissingClass" severity="error" />
+  <issue id="UnsafeIntentLaunch" severity="error" />
+  <issue id="ExportedService" severity="error" />
+  <issue id="ExportedReceiver" severity="error" />
+  <issue id="ExportedContentProvider" severity="error" />
+
+  <!-- سلامة النصوص والترجمة (عربي + إنجليزي) -->
+  <issue id="MissingTranslation" severity="error" />
+  <issue id="ExtraTranslation" severity="error" />
+  <issue id="MissingQuantity" severity="error" />
+  <issue id="StringFormatInvalid" severity="error" />
+</lint>

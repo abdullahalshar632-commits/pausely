@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  خدمة الوصول تقرأ شريط العنوان في المتصفح فقط (نص الشاشة)، ولا تفعل أي شيء آخر.
+  نحتاج flagRetrieveInteractiveWindows لأن شريط عنوان Chrome في نافذة مستقلة
+  عن محتوى الصفحة، و flagIncludeNotImportantViews حتى تظهر عناصر الشريط،
+  و flagReportViewIds عشان نقدر نقرأ أسماء عناصر الشاشة (reel_recycler مثلًا)
+  وهي اللي عليها كشف الشورتس/الريلز.
+  لا نطلب canPerformGestures.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/permission_accessibility_desc"
+    android:notificationTimeout="250"
+    android:settingsActivity="com.pausely.app.MainActivity" />
